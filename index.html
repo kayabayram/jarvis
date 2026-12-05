@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="theme-color" content="#0d0f12">
+<title>Jarvis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f12;--panel:#161a20;--line:#262c35;--ink:#e9edf2;--mute:#8a94a3;--red:#c8323b;--gold:#e8b44c;--core:#7fd6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 700px at 50% 20%,#1a1f27 0,var(--bg) 60%);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:16px;display:flex;flex-direction:column;min-height:100%}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font:700 28px/1 Rajdhani,sans-serif;letter-spacing:.04em;margin:0}
+h1 span{color:var(--gold)}
+.ib{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:12px;min-height:44px;padding:0 14px;font:500 15px Inter,sans-serif;cursor:pointer}
+.ib:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.stage{display:grid;place-items:center;padding:18px 0 8px}
+#core{width:min(56vw,220px);aspect-ratio:1;border-radius:50%;border:0;padding:0;background:none;cursor:pointer;position:relative}
+#core svg{width:100%;height:100%;display:block}
+#core .ring{transform-origin:50% 50%;animation:spin 18s linear infinite}
+#core.listen .ring{animation-duration:3s}
+#core.think .ring{animation-duration:1.2s}
+#core .glow{transition:opacity .3s;opacity:.35}
+#core.listen .glow,#core.speak .glow{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+#status{font:500 18px Rajdhani,sans-serif;letter-spacing:.06em;color:var(--mute);margin-top:10px;min-height:24px;text-align:center}
+#live{color:var(--core);min-height:22px;text-align:center;font-size:15px}
+#log{flex:1;display:flex;flex-direction:column;gap:10px;padding:10px 0;overflow-y:auto}
+.m{max-width:86%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.u{align-self:flex-end;background:#2a1517;border:1px solid #4a2226}
+.j{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+.j a{color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.chip{background:none;border:1px solid var(--line);color:var(--mute);border-radius:999px;padding:8px 12px;font:14px Inter,sans-serif;cursor:pointer;min-height:38px}
+form.bar{display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:10px 0}
+form.bar input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:0 14px;min-height:48px;font-size:16px}
+.send{background:var(--red);border-color:var(--red)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(560px,94vw);padding:20px}
+dialog::backdrop{background:#000a}
+dialog h2{font:700 22px Rajdhani,sans-serif;margin:0 0 12px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+dialog input,dialog select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px}
+.chk input{width:22px;min-height:22px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>J.A.R.V.<span>I</span>.S</h1>
+  <div style="display:flex;gap:8px">
+    <button class="ib" id="helpBtn" type="button">Komutlar</button>
+    <button class="ib" id="setBtn" type="button">Ayarlar</button>
+  </div>
+</header>
+
+<div class="stage">
+  <button id="core" type="button" aria-label="Konuşmak için dokun">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e9f9ff"/><stop offset=".35" stop-color="#7fd6ff"/><stop offset="1" stop-color="#7fd6ff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle class="glow" cx="100" cy="100" r="96" fill="url(#g)"/>
+      <circle cx="100" cy="100" r="78" fill="#10141a" stroke="#c8323b" stroke-width="6"/>
+      <g class="ring">
+        <circle cx="100" cy="100" r="66" fill="none" stroke="#e8b44c" stroke-width="3" stroke-dasharray="18 10"/>
+      </g>
+      <circle cx="100" cy="100" r="50" fill="none" stroke="#2c3540" stroke-width="10"/>
+      <circle cx="100" cy="100" r="30" fill="url(#g)"/>
+      <circle cx="100" cy="100" r="14" fill="#e9f9ff"/>
+    </svg>
+  </button>
+  <div id="status">Dokun ve konuş</div>
+  <div id="live"></div>
+</div>
+
+<div class="chips" id="chips"></div>
+<div id="log" aria-live="polite"></div>
+
+<form class="bar" id="bar">
+  <input id="txt" autocomplete="off" placeholder="Yaz ya da çekirdeğe dokunup konuş…">
+  <button class="ib send" type="submit">Gönder</button>
+</form>
+</div>
+
+<dialog id="setDlg">
+  <h2>Ayarlar</h2>
+  <label for="sName">Sana nasıl hitap etsin?</label>
+  <input id="sName">
+  <label for="sCity">Varsayılan şehir (hava durumu)</label>
+  <input id="sCity">
+  <label for="sBrain">Yapay zeka beyni</label>
+  <select id="sBrain">
+    <option value="none">Kapalı (sadece hazır komutlar)</option>
+    <option value="gemini">Google Gemini (ücretsiz anahtar, PC + telefon)</option>
+    <option value="ollama">Ollama (bilgisayarında yerel, sadece PC)</option>
+  </select>
+  <div id="gBox">
+    <label for="sKey">Gemini API anahtarı</label>
+    <input id="sKey" type="password" placeholder="AIza…">
+    <label for="sModel">Gemini model adı</label>
+    <input id="sModel">
+    <div class="hint">Anahtar sadece bu cihazın tarayıcısında saklanır.</div>
+  </div>
+  <div id="oBox">
+    <label for="sOUrl">Ollama adresi</label>
+    <input id="sOUrl">
+    <label for="sOModel">Ollama model adı</label>
+    <input id="sOModel">
+  </div>
+  <label for="sVoice">Ses</label>
+  <select id="sVoice"></select>
+  <label for="sRate">Konuşma hızı</label>
+  <input id="sRate" type="range" min="0.7" max="1.4" step="0.05">
+  <label class="chk"><input id="sWake" type="checkbox"> Sürekli dinle, "Jarvis" deyince uyan (PC'de Chrome önerilir)</label>
+  <div class="row">
+    <button class="ib" type="button" id="testVoice">Sesi dene</button>
+    <button class="ib" type="button" id="closeSet">Kapat</button>
+    <button class="ib send" type="button" id="saveSet">Kaydet</button>
+  </div>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem('jv_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('jv_'+k,JSON.stringify(v))}catch(e){}}};
+const cfg=Object.assign({name:'Bayram',city:'Isparta',brain:'none',key:'',model:'gemini-flash-latest',ourl:'http://localhost:11434',omodel:'llama3.2',voice:'',rate:1.05,wake:false},store.get('cfg',{}));
+let notes=store.get('notes',[]);
+let history=[];
+const core=$('#core'),statusEl=$('#status'),live=$('#live'),log=$('#log');
+
+/* ---------- arayüz ---------- */
+function setState(s,txt){core.className=s;statusEl.textContent=txt}
+function add(who,text,link){
+  const d=document.createElement('div');d.className='m '+(who==='u'?'u':'j');d.textContent=text;
+  if(link){d.appendChild(document.createElement('br'));const a=document.createElement('a');a.href=link.url;a.target='_blank';a.rel='noopener';a.textContent=link.label;d.appendChild(a)}
+  log.appendChild(d);d.scrollIntoView({block:'end',behavior:'smooth'});
+}
+const chipList=['Saat kaç','Hava nasıl','Not al: süt almayı unutma','Notlarımı oku','5 dakika sonra çayı hatırlat','YouTube\'da lofi müzik aç','125 çarpı 18','Bana motive edici bir söz söyle'];
+$('#chips').innerHTML=chipList.map((c,i)=>`<button class="chip" type="button" data-i="${i}">${c.replace(/</g,'&lt;')}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)handle(chipList[+b.dataset.i])});
+
+/* ---------- ses (konuşma) ---------- */
+let voices=[];
+function loadVoices(){
+  voices=speechSynthesis.getVoices();
+  const tr=voices.filter(v=>/^tr/i.test(v.lang));const list=tr.length?tr:voices;
+  $('#sVoice').innerHTML=list.map(v=>`<option value="${v.name.replace(/"/g,'&quot;')}">${v.name.replace(/</g,'&lt;')} (${v.lang})</option>`).join('');
+  if(cfg.voice)$('#sVoice').value=cfg.voice;
+}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function clean(t){return t.replace(/[*#_`>]/g,'').replace(/\[(.*?)\]\(.*?\)/g,'$1').replace(/\s+/g,' ').trim()}
+function speak(text){
+  return new Promise(res=>{
+    if(!('speechSynthesis' in window))return res();
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(clean(text));
+    u.lang='tr-TR';u.rate=+cfg.rate||1;
+    const v=voices.find(v=>v.name===cfg.voice)||voices.find(v=>/^tr/i.test(v.lang));if(v)u.voice=v;
+    u.onstart=()=>setState('speak','Konuşuyor');
+    u.onend=u.onerror=()=>{setState('', wakeOn?'"Jarvis" de, dinliyorum':'Dokun ve konuş');res()};
+    speechSynthesis.speak(u);
+  });
+}
+async function reply(text,link){add('j',text,link);stopRec();await speak(text);if(wakeOn)startRec()}
+
+/* ---------- ses tanıma ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false,wakeOn=false;
+function makeRec(){
+  const r=new SR();r.lang='tr-TR';r.interimResults=true;r.continuous=wakeOn;
+  r.onresult=e=>{
+    let fin='',tmp='';
+    for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?fin+=t:tmp+=t}
+    live.textContent=tmp||fin;
+    if(fin){
+      const f=fin.trim();
+      if(wakeOn){
+        const m=f.toLocaleLowerCase('tr').match(/(?:^|\s)(?:jarvis|carvis|cervis|jarvıs)\b[\s,]*(.*)$/);
+        if(!m)return;
+        if(!m[1]){reply('Buyurun '+cfg.name+', dinliyorum.');return}
+        handle(m[1]);
+      }else{stopRec();handle(f)}
+    }
+  };
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){wakeOn=false;add('j','Mikrofon izni verilmedi. Tarayıcının adres çubuğundaki kilit simgesinden mikrofona izin ver. Not: sayfa https adresinden açılmalı.')}
+    else if(e.error!=='no-speech'&&e.error!=='aborted')add('j','Ses tanıma hatası: '+e.error);
+  };
+  r.onend=()=>{listening=false;live.textContent='';if(wakeOn&&!speechSynthesis.speaking){setTimeout(startRec,300)}else if(core.className==='listen')setState('','Dokun ve konuş')};
+  return r;
+}
+function startRec(){
+  if(!SR){add('j','Bu tarayıcı sesli komutu desteklemiyor. PC\'de Chrome veya Edge, Android\'de Chrome, iPhone\'da Safari kullan. Bu arada yazarak da konuşabiliriz.');return}
+  if(listening)return;
+  try{rec=makeRec();rec.start();listening=true;setState('listen',wakeOn?'"Jarvis" de, dinliyorum':'Dinliyorum…')}catch(e){}
+}
+function stopRec(){if(rec&&listening){try{rec.abort()}catch(e){}}listening=false}
+core.addEventListener('click',()=>{
+  if('speechSynthesis' in window&&speechSynthesis.speaking){speechSynthesis.cancel();return}
+  if(listening&&!wakeOn){stopRec();setState('','Dokun ve konuş');return}
+  if(cfg.wake){wakeOn=!wakeOn;if(!wakeOn){stopRec();setState('','Dokun ve konuş');return}}
+  startRec();
+});
+
+/* ---------- komutlar ---------- */
+const sites={youtube:'https://www.youtube.com',instagram:'https://www.instagram.com',whatsapp:'https://web.whatsapp.com',gmail:'https://mail.google.com',google:'https://www.google.com',harita:'https://maps.google.com',haritalar:'https://maps.google.com',twitter:'https://x.com',spotify:'https://open.spotify.com',chatgpt:'https://chatgpt.com',claude:'https://claude.ai',takvim:'https://calendar.google.com',drive:'https://drive.google.com',netflix:'https://www.netflix.com'};
+function openUrl(url,label,say){
+  let ok=null;try{ok=window.open(url,'_blank','noopener')}catch(e){}
+  return reply(say,ok?null:{url,label:label+' — açmak için dokun'});
+}
+const wmo={0:'açık',1:'az bulutlu',2:'parçalı bulutlu',3:'kapalı',45:'sisli',48:'sisli',51:'hafif çiseleyen',53:'çiseleyen',55:'yoğun çiseleyen',61:'hafif yağmurlu',63:'yağmurlu',65:'şiddetli yağmurlu',66:'dondurucu yağmurlu',67:'dondurucu yağmurlu',71:'hafif karlı',73:'karlı',75:'yoğun karlı',77:'kar taneli',80:'sağanak yağışlı',81:'sağanak yağışlı',82:'şiddetli sağanaklı',85:'kar sağanaklı',86:'yoğun kar sağanaklı',95:'gök gürültülü fırtınalı',96:'dolu ihtimalli fırtınalı',99:'dolu ihtimalli fırtınalı'};
+async function weather(city,tomorrow){
+  setState('think','Hava durumuna bakıyorum…');
+  try{
+    const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name='+encodeURIComponent(city))).json();
+    if(!g.results||!g.results.length)return reply(city+' diye bir yer bulamadım.');
+    const p=g.results[0];
+    const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`)).json();
+    const d=tomorrow?1:0,dl=w.daily;
+    let s=tomorrow?`Yarın ${p.name} için hava ${wmo[dl.weather_code[1]]||'değişken'} görünüyor.`:`${p.name} şu an ${Math.round(w.current.temperature_2m)} derece ve ${wmo[w.current.weather_code]||'değişken'}.`;
+    s+=` En yüksek ${Math.round(dl.temperature_2m_max[d])}, en düşük ${Math.round(dl.temperature_2m_min[d])} derece. Yağış ihtimali yüzde ${dl.precipitation_probability_max[d]??0}.`;
+    return reply(s);
+  }catch(e){return reply('Hava durumu servisine ulaşamadım, internet bağlantını kontrol eder misin?')}
+}
+function calc(t){
+  let e=t.replace(/hesapla|kaç eder|kaçtır|kaç|eşittir|nedir|\?/g,'').replace(/artı/g,'+').replace(/eksi/g,'-').replace(/çarpı|x|×/g,'*').replace(/bölü|÷/g,'/').replace(/(\d)\.(\d{3})/g,'$1$2').replace(/,/g,'.').trim();
+  if(!/^[\d\s.+\-*/()]+$/.test(e)||!/\d\s*[+\-*/]\s*[\d(]/.test(e))return null;
+  try{const r=Function('"use strict";return ('+e+')')();if(!isFinite(r))return null;return Math.round(r*1e6)/1e6}catch(x){return null}
+}
+function remind(n,unit,what){
+  const ms=n*(unit.startsWith('saniye')?1e3:unit.startsWith('saat')?36e5:6e4);
+  const job=what||'Süre doldu';
+  setTimeout(()=>{reply('Hatırlatma '+cfg.name+': '+job);try{if('Notification' in window&&Notification.permission==='granted')new Notification('Jarvis',{body:job})}catch(e){}},ms);
+  try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+  return reply(`Tamam, ${n} ${unit} sonra hatırlatacağım. Bu sayfa açık kalmalı.`);
+}
+const helpText='Yapabildiklerim:\n• Saat kaç / bugün tarih ne\n• Hava nasıl / Ankara\'da hava nasıl / yarın hava nasıl\n• YouTube\'da … aç / … google\'da ara\n• Instagram aç, WhatsApp aç, Gmail aç, Spotify aç…\n• Not al: … / notlarımı oku / notları sil\n• 10 dakika sonra … hatırlat\n• 125 çarpı 18, 300 bölü 4…\n• Sus / dur\nBunların dışındaki her soruyu yapay zeka beynine sorarım (Ayarlar\'dan aç).';
+
+async function handle(raw){
+  const said=raw.trim();if(!said)return;
+  add('u',said);
+  let t=said.toLocaleLowerCase('tr').replace(/^(hey\s+)?jarvis[\s,]*/,'').replace(/[.!]+$/,'').trim();
+  let m;
+  if(/^(sus|dur|sessiz ol|kes)$/.test(t)){speechSynthesis.cancel();return}
+  if(/(yardım|neler yapabilirsin|komutlar)/.test(t))return reply(helpText);
+  if(/^(merhaba|selam|günaydın|iyi akşamlar|naber)/.test(t)&&t.split(' ').length<=3){
+    const h=new Date().getHours();return reply((h<12?'Günaydın ':h<18?'İyi günler ':'İyi akşamlar ')+cfg.name+'. Size nasıl yardımcı olabilirim?')}
+  if(/saat kaç|saati söyle|saat ne/.test(t))return reply('Saat '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}));
+  if(/(tarih|günlerden ne|ayın kaçı|bugün ne günü)/.test(t))return reply('Bugün '+new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+  if(/hava/.test(t)&&/(nasıl|durumu|kaç derece|yağmur|soğuk|sıcak)/.test(t)){
+    m=t.match(/([a-zçğıöşü]+?)['’]?(?:da|de|ta|te|için)\s+(?:yarın\s+|bugün\s+)?hava/);
+    const city=m&&!/^(bugün|yarın|dışarı|burada|bura)/.test(m[1])?m[1]:cfg.city;
+    return weather(city,/yarın/.test(t));
+  }
+  if(m=t.match(/^not al[:,]?\s*(.+)$/)||t.match(/^(.+?)\s+(?:diye )?not al$/)){
+    notes.push({t:m[1],d:Date.now()});store.set('notes',notes);return reply('Not aldım: '+m[1])}
+  if(/notlar(ı|ımı)? (oku|neler|göster)|notlarım ne/.test(t)){
+    if(!notes.length)return reply('Hiç notun yok.');
+    return reply(notes.length+' notun var. '+notes.map((n,i)=>(i+1)+'. '+n.t).join('. '))}
+  if(/notlar(ı|ımı)? (sil|temizle)/.test(t)){notes=[];store.set('notes',notes);return reply('Tüm notları sildim.')}
+  if(m=t.match(/(\d+)\s*(saniye|dakika|saat)\s*(?:sonra)?\s*(.*?)\s*(?:hatırlat|zamanlayıcı kur|alarm kur|haber ver)?$/)){
+    if(/(sonra|hatırlat|zamanlayıcı|alarm|haber ver)/.test(t))return remind(+m[1],m[2],m[3].replace(/(bana|bunu|beni)/g,'').trim())}
+  if(m=t.match(/^youtube['’]?(?:da|de|dan)?\s+(.+?)\s*(?:aç|oynat|bul|çal|ara)?$/)||t.match(/^(.+?)\s+youtube['’]?(?:da|de|dan)\s*(?:aç|oynat|bul|çal|ara)?$/))
+    return openUrl('https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]),'YouTube',`YouTube'da ${m[1]} açıyorum.`);
+  if(m=t.match(/^(?:google['’]?da|internette)\s+(.+?)(?:\s+ara)?$/)||t.match(/^(.+?)\s+(?:google['’]?da|internette)\s+ara$/)||t.match(/^(.+)\s+ara$/))
+    return openUrl('https://www.google.com/search?q='+encodeURIComponent(m[1]),'Google','Google\'da '+m[1]+' arıyorum.');
+  if(m=t.match(/^([a-zçğıöşü]+)(?:['’]?[ıiuü])?\s*(?:aç|açar mısın|başlat)$/)){
+    const k=Object.keys(sites).find(s=>m[1].startsWith(s));if(k)return openUrl(sites[k],k,k.charAt(0).toLocaleUpperCase('tr')+k.slice(1)+' açılıyor.')}
+  const c=calc(t);if(c!==null)return reply('Sonuç: '+String(c).replace('.',','));
+  return ask(said);
+}
+
+/* ---------- yapay zeka beyni ---------- */
+function sys(){
+  return `Sen JARVIS'sin, ${cfg.name} adlı kullanıcının kişisel sesli asistanısın. Türkçe, sıcak ve kısa konuş: çoğu cevap 1-3 cümle. Cevapların sesli okunacak, bu yüzden madde işareti, başlık, emoji, tablo veya kod bloğu kullanma. Ona bazen "efendim" diye hitap edebilirsin. Bilmediğin güncel bilgileri uydurma, emin değilsen söyle. Şu an: ${new Date().toLocaleString('tr-TR')}. Varsayılan şehir: ${cfg.city}.`;
+}
+async function ask(q){
+  if(cfg.brain==='none')return reply('Bunu anlamadım. Serbest soruların için Ayarlar\'dan yapay zeka beynini açabilirsin. "Komutlar" diyerek neler yapabildiğimi görebilirsin.');
+  setState('think','Düşünüyor…');
+  history.push({role:'user',text:q});history=history.slice(-12);
+  try{
+    let out='';
+    if(cfg.brain==='gemini'){
+      if(!cfg.key)return reply('Gemini anahtarı girilmemiş. Ayarlar\'dan ekleyebilirsin.');
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key},
+        body:JSON.stringify({systemInstruction:{parts:[{text:sys()}]},contents:history.map(h=>({role:h.role==='user'?'user':'model',parts:[{text:h.text}]})),generationConfig:{maxOutputTokens:600,temperature:.7}})});
+      const j=await r.json();
+      if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+      out=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+    }else{
+      const r=await fetch(cfg.ourl.replace(/\/$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({model:cfg.omodel,stream:false,messages:[{role:'system',content:sys()},...history.map(h=>({role:h.role==='user'?'user':'assistant',content:h.text}))]})});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      out=((await r.json()).message||{}).content||'';
+    }
+    if(!out)out='Buna bir cevap üretemedim.';
+    history.push({role:'model',text:out});
+    return reply(out);
+  }catch(e){
+    history.pop();
+    const hint=cfg.brain==='ollama'?' Ollama açık mı, OLLAMA_ORIGINS ayarlı mı kontrol et.':' Anahtarı ve model adını kontrol et.';
+    return reply('Beynime ulaşamadım: '+e.message+'.'+hint);
+  }
+}
+
+/* ---------- ayarlar ---------- */
+const dlg=$('#setDlg');
+function showBoxes(){$('#gBox').style.display=$('#sBrain').value==='gemini'?'':'none';$('#oBox').style.display=$('#sBrain').value==='ollama'?'':'none'}
+$('#setBtn').addEventListener('click',()=>{
+  $('#sName').value=cfg.name;$('#sCity').value=cfg.city;$('#sBrain').value=cfg.brain;$('#sKey').value=cfg.key;$('#sModel').value=cfg.model;
+  $('#sOUrl').value=cfg.ourl;$('#sOModel').value=cfg.omodel;$('#sRate').value=cfg.rate;$('#sWake').checked=cfg.wake;if(cfg.voice)$('#sVoice').value=cfg.voice;
+  showBoxes();dlg.showModal();
+});
+$('#sBrain').addEventListener('change',showBoxes);
+$('#closeSet').addEventListener('click',()=>dlg.close());
+$('#testVoice').addEventListener('click',()=>{cfg.voice=$('#sVoice').value;cfg.rate=+$('#sRate').value;speak('Merhaba '+($('#sName').value||'efendim')+', sistemler çevrimiçi.')});
+$('#saveSet').addEventListener('click',()=>{
+  Object.assign(cfg,{name:$('#sName').value.trim()||'efendim',city:$('#sCity').value.trim()||'Isparta',brain:$('#sBrain').value,key:$('#sKey').value.trim(),model:$('#sModel').value.trim()||'gemini-flash-latest',
+    ourl:$('#sOUrl').value.trim()||'http://localhost:11434',omodel:$('#sOModel').value.trim()||'llama3.2',voice:$('#sVoice').value,rate:+$('#sRate').value,wake:$('#sWake').checked});
+  store.set('cfg',cfg);if(!cfg.wake&&wakeOn){wakeOn=false;stopRec();setState('','Dokun ve konuş')}
+  dlg.close();add('j','Ayarlar kaydedildi.');
+});
+$('#helpBtn').addEventListener('click',()=>add('j',helpText));
+$('#bar').addEventListener('submit',e=>{e.preventDefault();const v=$('#txt').value;$('#txt').value='';handle(v)});
+
+const h=new Date().getHours();
+add('j',(h<12?'Günaydın ':h<18?'İyi günler ':'İyi akşamlar ')+cfg.name+'. Sistemler çevrimiçi. Konuşmak için ortadaki çekirdeğe dokun.');
+if(location.protocol==='file:')add('j','Uyarı: Dosyayı doğrudan açtın. Mikrofon en sağlıklı https adresinde çalışır; kurulum adımlarındaki GitHub Pages yöntemini kullan.');
+}
+</script>
+</body>
+</html>
